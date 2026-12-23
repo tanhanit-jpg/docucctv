@@ -39,13 +39,18 @@ create table if not exists public.admins (email text primary key);
 alter table public.admins enable row level security;
 insert into public.admins (email) values ('vuongbachjsc@gmail.com') on conflict do nothing;
 
-create or replace function public.vb_is_admin() returns boolean
+-- Đặt ở schema riêng để không lộ ra API công khai
+create schema if not exists vb_private;
+grant usage on schema vb_private to authenticated;
+create or replace function vb_private.is_admin() returns boolean
 language sql stable security definer set search_path = '' as $$
   select exists (
     select 1 from public.admins a
     where lower(a.email) = lower(coalesce(auth.jwt() ->> 'email', ''))
   )
 $$;
+revoke all on function vb_private.is_admin() from public;
+grant execute on function vb_private.is_admin() to authenticated;
 
 -- 3. RLS: ai cũng xem được, chỉ quản trị mới thêm/sửa/xóa
 alter table public.products enable row level security;
@@ -56,9 +61,9 @@ drop policy if exists "vb them san pham" on public.products;
 drop policy if exists "vb sua san pham" on public.products;
 drop policy if exists "vb xoa san pham" on public.products;
 create policy "vb xem san pham"  on public.products for select using (true);
-create policy "vb them san pham" on public.products for insert to authenticated with check (public.vb_is_admin());
-create policy "vb sua san pham"  on public.products for update to authenticated using (public.vb_is_admin()) with check (public.vb_is_admin());
-create policy "vb xoa san pham"  on public.products for delete to authenticated using (public.vb_is_admin());
+create policy "vb them san pham" on public.products for insert to authenticated with check ((select vb_private.is_admin()));
+create policy "vb sua san pham"  on public.products for update to authenticated using ((select vb_private.is_admin())) with check ((select vb_private.is_admin()));
+create policy "vb xoa san pham"  on public.products for delete to authenticated using ((select vb_private.is_admin()));
 
 -- 4. Bucket ảnh: công khai để xem, tối đa 5MB, chỉ nhận ảnh
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
@@ -68,10 +73,11 @@ drop policy if exists "vb xem anh" on storage.objects;
 drop policy if exists "vb tai anh" on storage.objects;
 drop policy if exists "vb sua anh" on storage.objects;
 drop policy if exists "vb xoa anh" on storage.objects;
-create policy "vb xem anh" on storage.objects for select using (bucket_id = 'product-images');
-create policy "vb tai anh" on storage.objects for insert to authenticated with check (bucket_id = 'product-images' and public.vb_is_admin());
-create policy "vb sua anh" on storage.objects for update to authenticated using (bucket_id = 'product-images' and public.vb_is_admin());
-create policy "vb xoa anh" on storage.objects for delete to authenticated using (bucket_id = 'product-images' and public.vb_is_admin());
+-- Bucket công khai nên ai cũng mở được ảnh qua link; policy này chỉ để quản trị liệt kê và dọn ảnh
+create policy "vb xem anh" on storage.objects for select to authenticated using (bucket_id = 'product-images' and (select vb_private.is_admin()));
+create policy "vb tai anh" on storage.objects for insert to authenticated with check (bucket_id = 'product-images' and (select vb_private.is_admin()));
+create policy "vb sua anh" on storage.objects for update to authenticated using (bucket_id = 'product-images' and (select vb_private.is_admin()));
+create policy "vb xoa anh" on storage.objects for delete to authenticated using (bucket_id = 'product-images' and (select vb_private.is_admin()));
 
 -- 5. Cập nhật tức thời: máy A bấm "Đã bán", máy B thấy ngay
 do $$ begin

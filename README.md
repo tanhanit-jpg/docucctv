@@ -9,11 +9,14 @@ npm run dev
 ```
 Chưa cấu hình gì thì web chạy chế độ Demo: 10 máy mẫu, lưu trong trình duyệt, PIN `123456`.
 
-## Dùng thật: 4 bước
-1. **Supabase**: tạo dự án tại supabase.com, mở SQL Editor, dán toàn bộ `supabase/schema.sql`, bấm Run.
-2. **Tài khoản quản trị**: Authentication > Users > Add user. Email `vuongbachjsc@gmail.com`, mật khẩu là mã PIN mới, bật Auto Confirm. Vào phần cài đặt đăng nhập của Authentication, tắt cho phép người lạ đăng ký.
-3. **Đưa lên web** (Vercel hoặc Netlify): nhập dự án này và đặt biến môi trường theo `.env.example`. Xong mọi khách đều thấy chung một kho.
+## Dùng thật
+Dự án Supabase `vb-cho-do-cu` (Singapore) đã tạo sẵn: bảng, phân quyền, kho ảnh. Địa chỉ và khóa công khai nằm trong `.env.production`.
+1. **Tạo tài khoản quản trị**: Supabase > Authentication > Users > Add user. Email `vuongbachjsc@gmail.com`, mật khẩu là mã PIN của bạn, bật Auto Confirm.
+2. **Chặn người lạ đăng ký**: Authentication > phần đăng nhập/nhà cung cấp, tắt cho phép đăng ký mới.
+3. **Đưa lên web**: nối kho GitHub với Vercel hoặc Netlify rồi deploy. Đặt `NEXT_PUBLIC_SITE_URL` khi có tên miền riêng.
 4. **Đăng hàng**: giữ logo 2 giây hoặc bấm ổ khóa ở chân trang, nhập PIN, bấm "+ Đăng sản phẩm".
+
+Dựng lại ở dự án Supabase khác: chạy `supabase/schema.sql` một lần rồi đổi `.env.production`.
 
 PIN khi dùng thật là mật khẩu do Supabase kiểm tra. **Đừng dùng 123456**, nên từ 8 ký tự trở lên.
 Không bao giờ đưa khóa `service_role` / `sb_secret_` lên web.
