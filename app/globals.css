@@ -1,0 +1,48 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Be Vietnam Pro', system-ui, sans-serif;
+  --color-nen: #f8fafc;
+  --color-navy: #0f172a;
+  --color-navy-2: #1e293b;
+  --color-xanh: #0284c7;
+  --color-xanh-dam: #0369a1;
+  --color-xanh-nhat: #e0f2fe;
+  --color-cam: #d9480f;
+  --color-cam-nhat: #fff1e6;
+  --color-vien: #dbe3ec;
+  --color-mo: #526077;
+}
+@layer base {
+  html { color-scheme: light; scroll-padding-top: 130px; -webkit-text-size-adjust: 100%; }
+  body { background: var(--color-nen); color: var(--color-navy); font-family: var(--font-sans); overflow-x: clip; }
+  button, a, label, summary { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  button:not(:disabled), summary, select { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--color-xanh); outline-offset: 2px; }
+  h1, h2, h3 { text-wrap: balance; letter-spacing: -0.015em; }
+  input, select, textarea { font-size: 16px; }
+}
+@layer components {
+  .khung { @apply mx-auto w-full max-w-6xl px-4; }
+  .nut, .nut-xanh, .nut-navy, .nut-cam, .nut-vien { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-[15px] font-semibold transition-colors disabled:opacity-50; }
+  .nut-xanh { @apply bg-xanh-dam text-white hover:bg-navy; }
+  .nut-navy { @apply bg-navy text-white hover:bg-navy-2; }
+  .nut-cam { @apply bg-cam text-white hover:bg-[#b93c0b]; }
+  .nut-vien { @apply border border-vien bg-white text-navy hover:border-xanh hover:text-xanh-dam; }
+  .chip { @apply inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-vien bg-white px-4 text-sm font-medium text-navy transition-colors aria-pressed:border-navy aria-pressed:bg-navy aria-pressed:text-white; }
+  .o-nhap { @apply block min-h-12 w-full rounded-lg border border-[#94a3b8] bg-white px-3 py-2.5 text-base text-navy placeholder:text-[#64748b]; }
+  .nhan { @apply mb-1.5 block text-sm font-semibold; }
+  .cuon { @apply flex gap-2 overflow-x-auto; scrollbar-width: none; }
+  .cuon::-webkit-scrollbar { display: none; }
+  .so { font-variant-numeric: tabular-nums; }
+}
+/* Tấm trượt từ dưới lên trên điện thoại, nằm cạnh phải trên màn hình lớn */
+dialog.tam { margin: auto 0 0; width: 100%; max-width: 100%; max-height: 92dvh; border-radius: 18px 18px 0 0; background: #fff; color: var(--color-navy); padding: 0; overflow: hidden; }
+dialog.tam[open] { display: flex; flex-direction: column; animation: len .22s ease-out; }
+dialog.tam::backdrop { background: rgb(15 23 42 / .55); }
+@media (min-width: 768px) {
+  dialog.tam { margin: 0 0 0 auto; width: 480px; height: 100dvh; max-height: 100dvh; border-radius: 0; }
+  dialog.tam.nho { margin: auto; width: 400px; height: auto; border-radius: 16px; }
+}
+@keyframes len { from { transform: translateY(40px); opacity: 0 } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }

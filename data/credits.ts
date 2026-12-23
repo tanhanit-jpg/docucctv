@@ -1,0 +1,23 @@
+/** Nguồn ảnh Wikimedia Commons. Giấy phép CC BY/BY-SA bắt buộc ghi tên tác giả, vui lòng giữ trang này khi còn dùng ảnh. */
+export const CREDITS: [file: string, title: string, author: string, license: string][] = [
+  ['camera-than', 'Cameră tip bullet de la Tenda.jpg', 'Boltasu', 'CC BY-SA 4.0'],
+  ['camera-dome', 'Cameră de tip conch, model Tenda.jpg', 'Boltasu', 'CC BY-SA 4.0'],
+  ['camera-xoay-wifi', 'Cameră IP cu conectare prin Wi-Fi dar și prin cablu Ethernet de la Tenda, model CH7-WCA.jpg', 'Boltasu', 'CC BY-SA 4.0'],
+  ['dau-ghi-nvr-poe', 'Cameră IP PoE Tenda conectată la un NVR PoE Tenda.jpg', 'Boltasu', 'CC BY-SA 4.0'],
+  ['camera-dome-hong-ngoai', 'CP Plus CCTV camera.jpg', 'sharky1005', 'CC BY-SA 4.0'],
+  ['camera-than-den', 'An infrared security cam.jpg', 'Luke', 'Public domain'],
+  ['o-cung-wd-purple-4tb', 'WD40PURX-64GVNY0 20140130.jpg', 'Solomon203', 'CC BY-SA 3.0'],
+  ['switch-poe-8-cong', 'Poe Switch 8 Port, Power Up Your Network with Ease.jpg', 'Bkvrova', 'CC BY-SA 4.0'],
+  ['bo-dung-cu-mang', 'Cable stripper, cable tester (RJ45, RJ11), LSA-Tool and crimping tool.jpg', 'www.heimnetzwerke.net', 'CC BY 4.0'],
+  ['camera-cong-lan', 'IP camera Ethernet power.jpg', 'Olli Niemitalo', 'CC0'],
+  ['tu-dau-ghi', 'CCTV Installation.jpg', 'Support gigates', 'CC BY 4.0'],
+  ['he-thong-dvr', 'Integrated LCD DVR.jpg', 'Kingrattus', 'Public domain'],
+  ['phong-giam-sat', 'CCTV control room monitor wall.jpg', 'Mark Yeomans', 'CC BY-SA 4.0'],
+  ['may-in-laser', 'Brother HL-2240 Printer.jpg', 'TaurusEmerald', 'CC BY-SA 4.0'],
+  ['may-tinh-ban', 'Dell Vostro and OptiPlex desktops.jpg', 'TAKA@P.P.R.S', 'CC BY-SA 2.0'],
+  ['laptop-thinkpad', 'Lenovo ThinkPad T490.jpg', 'P2u111', 'CC BY 4.0'],
+  ['tu-rack', 'Computer rack with switches and cables.jpg', 'Yann', 'CC BY-SA 3.0'],
+  ['dau-ghi-va-camera', 'IPCorder NVR with cameras.jpg', 'Petr Novák, Wikipedia', 'CC BY-SA 3.0'],
+  ['switch-5-cong', 'Netgear 5-port Gigabit Desktop Switch GS105.jpg', 'Photeka', 'CC BY-SA 3.0'],
+  ['linh-kien-camera', 'Inside of an EverFocus CCTV camera 20110115.jpg', 'Tamasflex', 'CC BY-SA 3.0'],
+]
