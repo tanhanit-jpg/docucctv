@@ -43,7 +43,7 @@ dialog.tam[open] { display: flex; flex-direction: column; animation: len .22s ea
 dialog.tam::backdrop { background: rgb(15 23 42 / .55); }
 @media (min-width: 768px) {
   dialog.tam { margin: 0 0 0 auto; width: 480px; height: 100dvh; max-height: 100dvh; border-radius: 0; }
-  dialog.tam.nho { margin: auto; width: 400px; height: auto; border-radius: 16px; }
+  dialog.tam.nho { margin: auto; width: 400px; height: fit-content; border-radius: 16px; }
 }
 @keyframes len { from { transform: translateY(40px); opacity: 0 } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
