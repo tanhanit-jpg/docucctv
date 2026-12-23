@@ -4,6 +4,7 @@ import type { Product } from '@/lib/types'
 import { ShopProvider } from '@/store/ShopProvider'
 import { PinSheet, SettingsSheet } from './AdminPanels'
 import { CartSheet } from './CartSheet'
+import { InboxSheet, NotifySheet } from './Requests'
 import { BottomBar, Footer } from './Footer'
 import { Header } from './Header'
 import { ProductForm } from './ProductForm'
@@ -15,6 +16,6 @@ export const Shell = ({ initial, children }: { initial: Product[]; children: Rea
     <main>{children}</main>
     <Footer />
     <BottomBar />
-    <CartSheet /><PinSheet /><SettingsSheet /><ProductForm /><Toast />
+    <CartSheet /><NotifySheet /><InboxSheet /><PinSheet /><SettingsSheet /><ProductForm /><Toast />
   </ShopProvider>
 )

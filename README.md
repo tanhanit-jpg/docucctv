@@ -22,7 +22,8 @@ PIN khi dùng thật là mật khẩu do Supabase kiểm tra. **Đừng dùng 12
 Không bao giờ đưa khóa `service_role` / `sb_secret_` lên web.
 
 ## Cần biết
-- Đơn giữ hàng lưu trên máy của khách. Shop chỉ nhận được khi khách dán đơn vào Zalo. Tồn kho do quản trị trừ tay sau khi chốt.
+- Đơn giữ hàng, yêu cầu thu mua và đăng ký báo hàng được lưu vào bảng `requests`. Xem ở biểu tượng hộp thư khi đã đăng nhập quản trị; bấm "Chốt đơn, trừ kho" thì tồn kho tự giảm.
+- Bảng `requests` chứa tên và số điện thoại khách, chỉ quản trị đọc được. Nên xóa yêu cầu cũ khi không cần nữa.
 - Máy có ảnh mẫu được gắn nhãn "Ảnh minh họa" và không cho Google lập chỉ mục. Đăng ảnh máy thật thì nhãn đổi thành "Ảnh thật".
 - Ảnh mẫu lấy từ Wikimedia Commons, bắt buộc ghi tên tác giả ở trang `/nguon-anh`. Giữ trang này nếu còn dùng ảnh.
 - Sửa thông tin công ty: `data/company.ts`. Bài viết: `data/posts.ts`. Danh mục, hãng, bảo hành: `data/taxonomy.ts`.

@@ -20,6 +20,8 @@ export interface Product {
   note: string
   images: string[]
   nightImages: string[]
+  /** Link video test: YouTube, TikTok, Facebook, Drive… */
+  videoUrl?: string
   createdAt: string
 }
 export interface OrderLine { id: string; name: string; model: string; price: number; qty: number }
@@ -31,6 +33,11 @@ export interface Order {
   note: string
   lines: OrderLine[]
   total: number
+}
+export type RequestKind = 'don' | 'thu_mua' | 'bao_hang'
+export interface ShopRequest {
+  id: string; code: string; kind: RequestKind; customer: string; phone: string; note: string
+  lines: OrderLine[]; total: number; status: 'moi' | 'xong' | 'huy'; at: string
 }
 export interface Post {
   slug: string

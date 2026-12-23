@@ -2,7 +2,7 @@
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useRef } from 'react'
-import { Search, ShoppingCart, X } from 'lucide-react'
+import { Inbox, Search, ShoppingCart, X } from 'lucide-react'
 import { COMPANY } from '@/data/company'
 import { useShop } from '@/store/ShopProvider'
 
@@ -25,7 +25,7 @@ export function Logo() {
 }
 
 export function Header() {
-  const { filters, setFilters, cartCount, open } = useShop()
+  const { filters, setFilters, cartCount, open, isAdmin, newCount } = useShop()
   const path = usePathname()
   const router = useRouter()
   return (
@@ -36,7 +36,11 @@ export function Header() {
           <nav className="ml-auto hidden md:order-3 md:ml-0 md:flex" aria-label="Chính">
             {NAV.map(([h, t]) => <Link key={h} href={h} aria-current={path === h ? 'page' : undefined} className="flex min-h-11 items-center whitespace-nowrap rounded-lg px-3 text-[15px] font-medium text-[#d5deea] hover:text-white aria-[current]:text-white aria-[current]:underline aria-[current]:decoration-2 aria-[current]:underline-offset-8">{t}</Link>)}
           </nav>
-          <button type="button" onClick={() => open('cart')} className="relative ml-auto grid size-11 place-items-center rounded-lg text-white hover:bg-navy-2 md:order-4 md:ml-0" aria-label={`Giỏ giữ hàng, ${cartCount} máy`}>
+          {isAdmin && <button type="button" onClick={() => open('inbox')} className="relative -mr-3 ml-auto grid size-11 place-items-center rounded-lg text-white hover:bg-navy-2 md:order-4 md:ml-0" aria-label={`Đơn và yêu cầu, ${newCount} mới`}>
+            <Inbox size={24} />
+            {newCount > 0 && <span className="so absolute right-0 top-0 grid h-5 min-w-5 place-items-center rounded-full bg-cam px-1 text-xs font-bold text-white">{newCount}</span>}
+          </button>}
+          <button type="button" onClick={() => open('cart')} className={`relative grid size-11 place-items-center rounded-lg text-white hover:bg-navy-2 md:order-4 md:ml-0 ${isAdmin ? '' : 'ml-auto'}`} aria-label={`Giỏ giữ hàng, ${cartCount} máy`}>
             <ShoppingCart size={24} />
             {cartCount > 0 && <span className="so absolute right-0 top-0 grid h-5 min-w-5 place-items-center rounded-full bg-cam px-1 text-xs font-bold text-white">{cartCount}</span>}
           </button>

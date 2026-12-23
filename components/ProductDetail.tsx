@@ -1,7 +1,7 @@
 'use client'
 import Link from 'next/link'
 import { useRef, useState } from 'react'
-import { ArrowLeft, Check, ChevronLeft, ChevronRight, Copy, MessageCircle, Minus, Pencil, Phone, ShieldCheck, X } from 'lucide-react'
+import { ArrowLeft, BellRing, Check, CirclePlay, Share2, ChevronLeft, ChevronRight, MessageCircle, Minus, Pencil, Phone, ShieldCheck, X } from 'lucide-react'
 import { COMPANY, SITE_URL, ZALO, tel } from '@/data/company'
 import { copyText, isSoldOut, isStockPhoto, vnd } from '@/lib/format'
 import { productText } from '@/lib/orders'
@@ -65,6 +65,12 @@ export function ProductDetail({ id }: { id: string }) {
   const out = isSoldOut(p)
   const url = isStockPhoto(p.images[0]) ? undefined : `${SITE_URL}/san-pham/${p.id}`
   const copy = async () => say((await copyText(productText(p, url))) ? 'Đã copy thông tin máy, dán vào Zalo để gửi' : 'Trình duyệt chặn copy, hãy gửi mã ' + p.model)
+  const share = async () => {
+    const link = `${location.origin}/san-pham/${p.id}`
+    const text = `${p.name} ${p.model}, mới ${p.grade}%, giá ${vnd(p.price)}. Bảo hành: ${p.warranty}`
+    if (navigator.share) { try { await navigator.share({ title: p.name, text, url: link }); return } catch (e) { if ((e as Error).name === 'AbortError') return } }
+    say((await copyText(text + '\n' + link)) ? 'Đã copy tin và link, dán vào Zalo hoặc Facebook' : 'Trình duyệt chặn copy')
+  }
   const related = products.filter((x) => x.id !== p.id && !isSoldOut(x)).sort((a, b) => Number(b.category === p.category) - Number(a.category === p.category)).slice(0, 4)
   return (
     <>
@@ -85,11 +91,13 @@ export function ProductDetail({ id }: { id: string }) {
             <a href={ZALO} target="_blank" rel="noopener" onClick={copy} className="nut-xanh min-h-14 text-base"><MessageCircle size={22} />Chat Zalo hỏi hàng</a>
             <a href={tel(COMPANY.hotline)} className="nut-navy so min-h-14 text-base"><Phone size={20} />Gọi giữ hàng ngay {COMPANY.hotline}</a>
             <div className="grid grid-cols-2 gap-2.5">
-              <button type="button" className="nut-vien px-2" disabled={out} onClick={() => addToCart(p)}>{out ? 'Đã bán' : '+ Thêm vào giỏ'}</button>
-              <button type="button" className="nut-vien px-2" onClick={copy}><Copy size={17} />Copy thông tin</button>
+              {out ? <button type="button" className="nut-cam px-2" onClick={() => open({ notify: p })}><BellRing size={17} />Báo khi có hàng</button>
+                : <button type="button" className="nut-vien px-2" onClick={() => addToCart(p)}>+ Thêm vào giỏ</button>}
+              <button type="button" className="nut-vien px-2" onClick={share}><Share2 size={17} />Chia sẻ</button>
             </div>
             {isAdmin && <button type="button" className="nut-cam" onClick={() => open({ edit: p })}><Pencil size={17} />Sửa máy này</button>}
           </div>
+          {p.videoUrl && <a href={p.videoUrl} target="_blank" rel="noopener" className="nut-vien mt-2.5 w-full"><CirclePlay size={19} />Xem video test máy này</a>}
           <p className="mt-2 text-[13px] text-mo">Bấm Chat Zalo sẽ copy sẵn mã và giá máy, bạn chỉ cần dán vào khung chat.</p>
         </div>
         <section>

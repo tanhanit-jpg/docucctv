@@ -16,6 +16,8 @@ export const isSoldOut = (p: Product) => p.sold || p.stock <= 0
 /** Ảnh nằm trong /images là ảnh mẫu, không phải ảnh máy đang bán */
 export const isStockPhoto = (src?: string) => !src || src.startsWith('/images/')
 export const validPhone = (s: string) => /^(0|\+?84)(3|5|7|8|9)\d{8}$/.test(s.replace(/[\s.\-]/g, ''))
+/** Về dạng 0xxxxxxxxx */
+export const cleanPhone = (s: string) => s.replace(/\D/g, '').replace(/^84(?=\d{9}$)/, '0')
 export const makeCode = (prefix: string) => {
   const d = new Date()
   const two = (n: number) => String(n).padStart(2, '0')

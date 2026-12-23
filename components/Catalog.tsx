@@ -1,12 +1,12 @@
 'use client'
 import { useMemo, useState } from 'react'
-import { ChevronDown, LayoutGrid, List, SearchX } from 'lucide-react'
+import { ChevronDown, LayoutGrid, List, SearchX, SlidersHorizontal } from 'lucide-react'
 import { BRANDS, CATEGORIES, COMPAT, CONDITIONS, PRICE_RANGES } from '@/data/taxonomy'
 import { isSoldOut, isStockPhoto, plain, squash } from '@/lib/format'
 import type { Product } from '@/lib/types'
 import { NO_FILTERS, useShop, type Filters } from '@/store/ShopProvider'
 import { ProductCard } from './ProductCard'
-import { Sheet } from './ui'
+import { Chips, Sheet } from './ui'
 
 export function filterProducts(products: Product[], f: Filters) {
   const words = plain(f.q).split(/\s+/).filter(Boolean)
@@ -48,6 +48,7 @@ export function Catalog() {
   const [busy, setBusy] = useState(false)
   const shown = useMemo(() => filterProducts(products, f), [products, f])
   const dirty = !!(f.q || f.category || f.brand || f.condition || f.price || f.compat.length)
+  const extra = [f.brand, f.condition, f.price].filter(Boolean).length + f.compat.length
   const samples = products.some((p) => isStockPhoto(p.images[0]))
   const remove = async () => {
     if (!del) return
@@ -60,6 +61,7 @@ export function Catalog() {
         <button type="button" className="chip" aria-pressed={!f.category} onClick={() => setFilters({ category: '' })}>Tất cả</button>
         {CATEGORIES.map((c) => <button key={c} type="button" className="chip" aria-pressed={f.category === c} onClick={() => setFilters({ category: f.category === c ? '' : c })}>{c}</button>)}
       </div>
+      <div className="hidden md:block">
       <div className="cuon -mx-4 px-4 pb-2">
         <Pick label="Hãng" value={f.brand} options={opts(BRANDS)} onChange={(brand) => setFilters({ brand })} />
         <Pick label="Tình trạng" value={f.condition} options={opts(CONDITIONS)} onChange={(condition) => setFilters({ condition })} />
@@ -72,8 +74,10 @@ export function Catalog() {
           return <button key={c} type="button" className="chip px-3" aria-pressed={on} onClick={() => setFilters({ compat: on ? f.compat.filter((x) => x !== c) : [...f.compat, c] })}>{c}</button>
         })}
       </div>
+      </div>
       <div className="flex items-center justify-between gap-2 border-t border-vien py-2">
-        <p className="so text-sm" aria-live="polite"><b>{shown.length}</b> mẫu
+        <button type="button" onClick={() => s.open('filters')} className={`chip gap-2 px-3 md:hidden ${extra ? 'border-navy bg-navy text-white' : ''}`}><SlidersHorizontal size={17} />Bộ lọc{extra ? ` (${extra})` : ''}</button>
+        <p className="so text-sm max-md:hidden" aria-live="polite"><b>{shown.length}</b> mẫu
           {dirty && <button type="button" className="ml-2 min-h-11 font-semibold text-xanh-dam underline underline-offset-4" onClick={() => setFilters({ ...NO_FILTERS, sort: f.sort })}>Bỏ lọc</button>}
         </p>
         <div className="flex items-center gap-2">
@@ -89,12 +93,15 @@ export function Catalog() {
           </div>
         </div>
       </div>
+      <p className="so pb-2 text-sm md:hidden" aria-live="polite"><b>{shown.length}</b> mẫu{dirty && <button type="button" className="ml-2 min-h-11 font-semibold text-xanh-dam underline underline-offset-4" onClick={() => setFilters({ ...NO_FILTERS, sort: f.sort })}>Bỏ lọc</button>}</p>
       {s.syncError && <p role="alert" className="mb-3 rounded-lg bg-cam-nhat p-3 text-sm">{s.syncError} <button className="font-semibold underline" onClick={() => s.refresh()}>Thử lại</button></p>}
       {samples && <p className="mb-3 text-[13px] text-mo">Máy có nhãn "Ảnh minh họa" là dữ liệu mẫu: giá, tồn kho và kết quả test chưa phải số thật.</p>}
       {shown.length ? (
         <div className={view === 'grid' ? 'grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 lg:gap-4' : 'grid gap-3 lg:grid-cols-2'}>
           {shown.map((p) => <ProductCard key={p.id} p={p} list={view === 'list'} onDelete={setDel} />)}
         </div>
+      ) : !s.ready && !products.length ? (
+        <p role="status" className="rounded-xl border border-vien bg-white px-4 py-14 text-center text-mo">Đang tải hàng…</p>
       ) : (
         <div className="rounded-xl border border-vien bg-white px-4 py-10 text-center">
           <SearchX size={32} className="mx-auto text-mo" />
@@ -103,6 +110,15 @@ export function Catalog() {
           {dirty && <button type="button" className="nut-vien mt-4" onClick={() => setFilters({ ...NO_FILTERS })}>Bỏ hết bộ lọc</button>}
         </div>
       )}
+      <Sheet open={s.panel === 'filters'} onClose={() => s.open(null)} title="Bộ lọc"
+        foot={<div className="grid grid-cols-[1fr_1.6fr] gap-2.5"><button type="button" className="nut-vien min-h-12" onClick={() => setFilters({ brand: '', condition: '', price: '', compat: [] })}>Xóa lọc</button><button type="button" className="nut-xanh min-h-12" onClick={() => s.open(null)}>Xem {shown.length} mẫu</button></div>}>
+        <div className="grid gap-6">
+          <fieldset><legend className="nhan">Tương thích</legend><Chips multi options={COMPAT} value={f.compat} onPick={(c) => setFilters({ compat: f.compat.includes(c) ? f.compat.filter((x) => x !== c) : [...f.compat, c] })} /></fieldset>
+          <fieldset><legend className="nhan">Hãng</legend><Chips options={BRANDS} value={f.brand} onPick={(v) => setFilters({ brand: f.brand === v ? '' : v })} /></fieldset>
+          <fieldset><legend className="nhan">Khoảng giá</legend><Chips options={PRICE_RANGES.map((r) => r.label)} value={PRICE_RANGES.find((r) => r.id === f.price)?.label ?? ''} onPick={(v) => { const id = PRICE_RANGES.find((r) => r.label === v)!.id; setFilters({ price: f.price === id ? '' : id }) }} /></fieldset>
+          <fieldset><legend className="nhan">Tình trạng</legend><Chips options={CONDITIONS} value={f.condition} onPick={(v) => setFilters({ condition: f.condition === v ? '' : v })} /></fieldset>
+        </div>
+      </Sheet>
       <Sheet small open={!!del} onClose={() => setDel(null)} title="Xóa sản phẩm?">
         <p>Xóa <b>{del?.name}</b> ({del?.model}) khỏi cửa hàng. Không hoàn tác được. Nếu chỉ hết hàng, hãy gạt sang "Đã bán".</p>
         <div className="mt-5 grid grid-cols-2 gap-3">

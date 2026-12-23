@@ -61,7 +61,7 @@ export function Toast() {
   }, [toast])
   return (
     <div ref={ref} popover="manual" role="status" aria-live="polite"
-      className={`fixed inset-x-4 bottom-auto top-3 mx-auto w-fit max-w-[92vw] rounded-lg bg-navy px-4 py-3 text-center text-[15px] font-medium text-white shadow-lg ${show ? '' : 'invisible'}`}>
+      className={`fixed inset-x-4 bottom-auto top-3 mx-auto w-fit max-w-[92vw] rounded-lg border border-[#64748b] bg-navy px-4 py-3 text-center text-[15px] font-medium text-white shadow-lg ${show ? '' : 'invisible'}`}>
       {toast?.text}
     </div>
   )

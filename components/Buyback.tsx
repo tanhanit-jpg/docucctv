@@ -30,10 +30,11 @@ const WORKING = ['Còn chạy tốt', 'Chạy một phần', 'Hỏng hoặc khô
 const INIT = { cat: BUYBACK[0].name as string, list: '', state: WORKING[0] as string, area: '', name: '', phone: '', pickup: false }
 
 export function BuybackPage() {
-  const { say } = useShop()
+  const { say, sendRequest } = useShop()
   const [f, set] = useDraft('vb_draft_buyback', INIT)
   const [err, setErr] = useState<Record<string, string>>({})
   const [out, setOut] = useState('')
+  const [sent, setSent] = useState<'cho' | 'ok' | 'demo' | 'loi'>('cho')
   const pick = (name: string) => { set({ cat: name }); document.getElementById('bao-gia')?.scrollIntoView({ behavior: 'smooth' }) }
   const copy = async (t = out) => say((await copyText(t)) ? 'Đã copy, dán vào Zalo để gửi' : 'Trình duyệt chặn copy, hãy bôi đen nội dung để copy')
   const submit = (e: FormEvent) => {
@@ -45,9 +46,11 @@ export function BuybackPage() {
     setErr(x)
     const first = Object.keys(x)[0]
     if (first) return document.getElementById(first)?.focus()
-    const t = [`💰 YÊU CẦU BÁO GIÁ THU MUA ${makeCode('TM')}`, `Nhóm: ${f.cat}`, '━━━━━━━━━━━━━━', f.list.trim(), '━━━━━━━━━━━━━━', `Tình trạng: ${f.state}`,
+    const code = makeCode('TM')
+    const t = [`💰 YÊU CẦU BÁO GIÁ THU MUA ${code}`, `Nhóm: ${f.cat}`, '━━━━━━━━━━━━━━', f.list.trim(), '━━━━━━━━━━━━━━', `Tình trạng: ${f.state}`,
       ...(f.area.trim() ? [`Khu vực: ${f.area.trim()}`] : []), `Cần tháo dỡ tận nơi: ${f.pickup ? 'Có' : 'Không'}`, `Liên hệ: ${f.name.trim()} – ${f.phone.trim()}`, 'Em gửi hình thiết bị bên dưới, nhờ shop báo giá.'].join('\n')
-    setOut(t); copy(t)
+    setOut(t); copy(t); setSent('cho')
+    sendRequest({ code, kind: 'thu_mua', customer: f.name.trim(), phone: f.phone, lines: [], note: [f.cat, f.list.trim(), 'Tình trạng: ' + f.state, ...(f.area.trim() ? ['Khu vực: ' + f.area.trim()] : []), ...(f.pickup ? ['Cần tháo dỡ tận nơi'] : [])].join('\n') }).then(setSent)
     setTimeout(() => document.getElementById('kq')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50)
   }
   const E = ({ id }: { id: string }) => <p id={id + '-e'} className="text-sm text-[#b91c1c]">{err[id]}</p>
@@ -82,8 +85,8 @@ export function BuybackPage() {
               <div><label className="nhan" htmlFor="tm-ten">Tên của bạn</label><input id="tm-ten" className="o-nhap" autoComplete="name" value={f.name} onChange={(e) => set({ name: e.target.value })} aria-describedby="tm-ten-e" /><E id="tm-ten" /></div>
               <div><label className="nhan" htmlFor="tm-sdt">Số Zalo</label><input id="tm-sdt" type="tel" className="o-nhap" autoComplete="tel" value={f.phone} onChange={(e) => set({ phone: e.target.value })} aria-describedby="tm-sdt-e" /><E id="tm-sdt" /></div>
             </div>
-            <button className="nut-cam min-h-12">Tạo nội dung báo giá</button>
-            {out && <div id="kq" className="rounded-xl bg-xanh-nhat p-4"><p className="mb-2 font-semibold">Bấm Gửi Zalo rồi dán nội dung này, kèm hình thiết bị:</p><pre className="whitespace-pre-wrap rounded-lg bg-white p-3 font-sans text-sm leading-relaxed">{out}</pre>
+            <button className="nut-cam min-h-12">Gửi yêu cầu báo giá</button>
+            {out && <div id="kq" className="rounded-xl bg-xanh-nhat p-4"><p className="mb-2 font-semibold" role="status">{sent === 'cho' ? 'Đang gửi…' : sent === 'ok' ? 'Vương Bách đã nhận yêu cầu. Gửi thêm hình qua Zalo để được báo giá sát hơn:' : 'Bấm Gửi Zalo rồi dán nội dung này, kèm hình thiết bị:'}</p><pre className="whitespace-pre-wrap rounded-lg bg-white p-3 font-sans text-sm leading-relaxed">{out}</pre>
               <div className="mt-3 grid grid-cols-2 gap-2"><button type="button" className="nut-vien px-2" onClick={() => copy()}><Copy size={17} />Copy</button><a href={ZALO} target="_blank" rel="noopener" onClick={() => copy()} className="nut-xanh px-2"><MessageCircle size={18} />Gửi Zalo</a></div></div>}
           </form>
           <aside className="h-fit rounded-xl bg-navy p-5 text-[#d5deea]">

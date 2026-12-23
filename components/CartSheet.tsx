@@ -12,6 +12,7 @@ export function CartSheet() {
   const s = useShop()
   const [tab, setTab] = useState<'cart' | 'orders'>('cart')
   const [done, setDone] = useState<Order | null>(null)
+  const [sent, setSent] = useState<'cho' | 'ok' | 'demo' | 'loi'>('cho')
   const [f, setF] = useDraft('vb_draft_order', { customer: '', phone: '', note: '' })
   const [err, setErr] = useState<{ customer?: string; phone?: string }>({})
   const close = () => { s.open(null); setDone(null); setTab('cart') }
@@ -27,8 +28,9 @@ export function CartSheet() {
     const o = s.placeOrder({ customer: f.customer.trim(), phone: f.phone.trim(), note: f.note.trim() })
     if (!o) return
     setF({ note: '' })
-    setDone(o)
-    copy(o)
+    setDone(o); setSent('cho')
+    copy(o) // copy trước khi chờ mạng, vì iPhone chỉ cho copy ngay lúc bấm
+    s.sendRequest({ code: o.code, kind: 'don', customer: o.customer, phone: o.phone, note: o.note, lines: o.lines }).then(setSent)
   }
   const View = ({ o }: { o: Order }) => (
     <>
@@ -49,7 +51,7 @@ export function CartSheet() {
       {done ? (
         <div>
           <p className="mb-3 flex items-center gap-2 text-lg font-bold"><CircleCheck className="text-xanh-dam" />Mã đơn {done.code}</p>
-          <p className="mb-3">Còn một bước: bấm <b>Gửi Zalo</b> rồi dán đơn vào khung chat. Shop chỉ nhận được đơn sau khi bạn gửi.</p>
+          <p className="mb-3" role="status">{sent === 'cho' ? 'Đang gửi đơn tới shop…' : sent === 'ok' ? <>Shop đã nhận đơn và sẽ liên hệ số <b className="so">{done.phone}</b> để xác nhận. Cần gấp thì bấm <b>Gửi Zalo</b>.</> : <>Còn một bước: bấm <b>Gửi Zalo</b> rồi dán đơn vào khung chat. {sent === 'loi' ? 'Đơn chưa tới được shop qua mạng.' : 'Shop chỉ nhận được đơn sau khi bạn gửi.'}</>}</p>
           <View o={done} />
           <button type="button" className="nut-vien mt-2.5 w-full" onClick={close}>Tiếp tục xem hàng</button>
         </div>
@@ -88,7 +90,7 @@ export function CartSheet() {
                 <div><label className="nhan" htmlFor="gh-ten">Họ tên / Tên thợ</label><input id="gh-ten" className="o-nhap" autoComplete="name" value={f.customer} onChange={(e) => setF({ customer: e.target.value })} aria-invalid={!!err.customer} aria-describedby="e1" /><p id="e1" className="text-sm text-[#b91c1c]">{err.customer}</p></div>
                 <div><label className="nhan" htmlFor="gh-sdt">Số điện thoại Zalo</label><input id="gh-sdt" type="tel" inputMode="tel" autoComplete="tel" className="o-nhap" value={f.phone} onChange={(e) => setF({ phone: e.target.value })} aria-invalid={!!err.phone} aria-describedby="e2" /><p id="e2" className="text-sm text-[#b91c1c]">{err.phone}</p></div>
                 <div><label className="nhan" htmlFor="gh-note">Ghi chú giao nhận</label><textarea id="gh-note" rows={2} className="o-nhap" placeholder="Ghé lấy chiều nay, hoặc gửi chành xe…" value={f.note} onChange={(e) => setF({ note: e.target.value })} /></div>
-                <p className="text-[13px] text-mo">Không thanh toán trực tuyến. Shop xác nhận qua Zalo rồi mới giao nhận.</p>
+                <p className="text-[13px] text-mo">Không thanh toán trực tuyến. Shop dùng tên và số của bạn để xác nhận đơn này.</p>
               </form>
             </>
           ) : (

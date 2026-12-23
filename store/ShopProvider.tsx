@@ -3,13 +3,13 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { ADMIN_EMAIL } from '@/data/company'
 import { SAMPLE_PRODUCTS } from '@/data/products'
-import { isSoldOut, makeCode } from '@/lib/format'
+import { cleanPhone, isSoldOut, makeCode } from '@/lib/format'
 import { blobToDataUrl } from '@/lib/image'
-import { envConfig, fetchProducts, makeClient, removeImages, toRow, uploadImage, type SbConfig } from '@/lib/supabase'
-import type { Order, Product } from '@/lib/types'
+import { envConfig, fetchProducts, makeClient, removeImages, requestFromRow, toRow, uploadImage, type SbConfig } from '@/lib/supabase'
+import type { Order, OrderLine, Product, RequestKind, ShopRequest } from '@/lib/types'
 
 /* ---------- localStorage an toàn ---------- */
-const K = { cart: 'vb_cart', orders: 'vb_orders', demo: 'vb_demo_products', admin: 'vb_admin', pin: 'vb_pin', view: 'vb_view', sb: 'vb_supabase' }
+const K = { cart: 'vb_cart', orders: 'vb_orders', demo: 'vb_demo_products', admin: 'vb_admin', pin: 'vb_pin', view: 'vb_view', sb: 'vb_supabase', req: 'vb_demo_requests' }
 const load = <T,>(k: string, d: T): T => {
   try { const v = localStorage.getItem(k); return v === null ? d : (JSON.parse(v) as T) } catch { return d }
 }
@@ -22,7 +22,7 @@ export interface Filters { q: string; category: string; brand: string; condition
 export const NO_FILTERS: Filters = { q: '', category: '', brand: '', condition: '', price: '', compat: [], sort: 'new' }
 
 export interface CartLine { product: Product; qty: number }
-export type Panel = null | 'cart' | 'pin' | 'settings' | { edit: Product | null }
+export type Panel = null | 'cart' | 'pin' | 'settings' | 'inbox' | 'filters' | { notify: Product } | { edit: Product | null; from?: Product }
 /** Ảnh trong form: URL đã có, hoặc ảnh mới nén chưa tải lên */
 export type DraftImage = { url: string; blob?: Blob }
 
@@ -39,6 +39,10 @@ interface Shop {
   deleteProduct: (id: string) => Promise<void>
   sbConfig: SbConfig | null; sbFromEnv: boolean; connect: (c: SbConfig) => Promise<string>; disconnect: () => void; seedSamples: () => Promise<string>
   refresh: () => Promise<void>
+  /** 'ok': shop đã nhận trên hệ thống. 'demo': chỉ lưu trên máy này. 'loi': gửi không được, khách cần dán Zalo */
+  sendRequest: (r: { code: string; kind: RequestKind; customer: string; phone: string; note: string; lines: OrderLine[] }) => Promise<'ok' | 'demo' | 'loi'>
+  requests: ShopRequest[]; newCount: number; reloadRequests: () => void
+  setRequestStatus: (id: string, status: ShopRequest['status']) => Promise<void>; deleteRequest: (id: string) => Promise<void>; closeOrder: (r: ShopRequest) => Promise<void>
   panel: Panel; open: (p: Panel) => void
   toast: { id: number; text: string } | null; say: (t: string) => void
 }
@@ -62,6 +66,7 @@ export function ShopProvider({ initial, children }: { initial: Product[]; childr
   const [isAdmin, setAdmin] = useState(false)
   const [sbConfig, setSb] = useState<SbConfig | null>(env)
   const [syncError, setSyncError] = useState('')
+  const [requests, setRequests] = useState<ShopRequest[]>([])
   const [panel, open] = useState<Panel>(null)
   const [toast, setToast] = useState<Shop['toast']>(null)
   const client = useRef<SupabaseClient | null>(null)
@@ -179,6 +184,67 @@ export function ShopProvider({ initial, children }: { initial: Product[]; childr
     return o
   }
 
+  /* ---------- Đơn và yêu cầu của khách ---------- */
+  const sendRequest: Shop['sendRequest'] = async (r) => {
+    const phone = cleanPhone(r.phone)
+    const sb = client.current
+    if (!sb) {
+      const row: ShopRequest = { ...r, phone, id: r.code, status: 'moi', at: new Date().toISOString(), total: r.lines.reduce((s, l) => s + l.price * l.qty, 0) }
+      const n = [row, ...load<ShopRequest[]>(K.req, [])].slice(0, 100)
+      save(K.req, n); setRequests(n)
+      return 'demo'
+    }
+    try {
+      const { error } = await sb.from('requests').insert({ code: r.code, kind: r.kind, customer: r.customer.slice(0, 100), phone, note: r.note.slice(0, 3000), lines: r.lines })
+      return error ? 'loi' : 'ok'
+    } catch { return 'loi' }
+  }
+  const reloadRequests = useCallback(async () => {
+    const sb = client.current
+    if (!sb) return setRequests(load(K.req, []))
+    const { data, error } = await sb.from('requests').select('*').order('created_at', { ascending: false }).limit(200)
+    if (!error) setRequests((data ?? []).map(requestFromRow))
+  }, [])
+  useEffect(() => {
+    if (!isAdmin) { setRequests([]); return }
+    reloadRequests()
+    const sb = client.current
+    if (!sb) return
+    const ch = sb.channel('vb-requests').on('postgres_changes', { event: '*', schema: 'public', table: 'requests' }, (e) => {
+      reloadRequests()
+      if (e.eventType === 'INSERT') say('Có khách vừa gửi yêu cầu mới')
+    }).subscribe()
+    const onShow = () => { if (document.visibilityState === 'visible') reloadRequests() }
+    document.addEventListener('visibilitychange', onShow)
+    return () => { document.removeEventListener('visibilitychange', onShow); sb.removeChannel(ch) }
+  }, [isAdmin, sbConfig, reloadRequests, say])
+  const localRequests = (n: ShopRequest[]) => { setRequests(n); if (!client.current) save(K.req, n) }
+  const setRequestStatus = async (id: string, status: ShopRequest['status']) => {
+    const sb = client.current
+    if (sb) {
+      const { data, error } = await sb.from('requests').update({ status }).eq('id', id).select('id')
+      if (error || !data?.length) throw new Error('Chưa lưu được: ' + (error?.message ?? 'hãy đăng nhập lại'))
+    }
+    localRequests(requests.map((r) => (r.id === id ? { ...r, status } : r)))
+  }
+  const deleteRequest = async (id: string) => {
+    const sb = client.current
+    if (sb) {
+      const { data, error } = await sb.from('requests').delete().eq('id', id).select('id')
+      if (error || !data?.length) throw new Error('Chưa xóa được: ' + (error?.message ?? 'hãy đăng nhập lại'))
+    }
+    localRequests(requests.filter((r) => r.id !== id))
+  }
+  /** Chốt đơn: đánh dấu xong trước rồi trừ kho, để bấm hai lần không trừ hai lần */
+  const closeOrder = async (r: ShopRequest) => {
+    await setRequestStatus(r.id, 'xong')
+    for (const l of r.lines) {
+      const p = list.current.find((x) => x.id === l.id)
+      if (p) { const s = Math.max(0, p.stock - l.qty); await patch(p.id, { stock: s, sold: s === 0 }) }
+    }
+    freshen()
+  }
+
   /* ---------- Admin ---------- */
   const login = async (pin: string) => {
     const f = fails.current
@@ -203,6 +269,15 @@ export function ShopProvider({ initial, children }: { initial: Product[]; childr
     return save(K.pin, pin) ? '' : FULL
   }
 
+  /** Báo máy chủ dựng lại trang để khách mở vào thấy hàng mới ngay. Lỗi thì trang tự mới sau 1 phút. */
+  const freshen = async () => {
+    const sb = client.current
+    if (!sb || !env) return
+    try {
+      const { data } = await sb.auth.getSession()
+      if (data.session) await fetch('/api/lam-moi', { method: 'POST', headers: { authorization: 'Bearer ' + data.session.access_token } })
+    } catch {}
+  }
   /** Cập nhật giao diện ngay, lưu sau; lưu lỗi thì trả lại như cũ */
   const patch = async (id: string, change: Partial<Product>) => {
     const old = list.current.find((p) => p.id === id)
@@ -220,12 +295,12 @@ export function ShopProvider({ initial, children }: { initial: Product[]; childr
   }
   const setStock = (id: string, stock: number) => {
     const s = Math.max(0, Math.floor(stock))
-    patch(id, { stock: s, sold: s === 0 })
+    patch(id, { stock: s, sold: s === 0 }).then(freshen)
   }
   const toggleSold = (id: string) => {
     const p = list.current.find((x) => x.id === id)
     if (!p) return
-    patch(id, isSoldOut(p) ? { sold: false, stock: Math.max(1, p.stock) } : { sold: true })
+    patch(id, isSoldOut(p) ? { sold: false, stock: Math.max(1, p.stock) } : { sold: true }).then(freshen)
   }
   const saveProduct: Shop['saveProduct'] = async (p, images, night) => {
     const sb = client.current
@@ -244,6 +319,7 @@ export function ShopProvider({ initial, children }: { initial: Product[]; childr
     const next = old ? list.current.map((x) => (x.id === p.id ? row : x)) : [row, ...list.current]
     if (!sb && !save(K.demo, next)) throw new Error(FULL)
     put(next)
+    freshen()
   }
   const deleteProduct = async (id: string) => {
     const old = list.current.find((x) => x.id === id)
@@ -256,6 +332,7 @@ export function ShopProvider({ initial, children }: { initial: Product[]; childr
     const next = list.current.filter((x) => x.id !== id)
     put(next)
     if (!sb) save(K.demo, next)
+    freshen()
   }
 
   /* ---------- Cấu hình Supabase ---------- */
@@ -287,7 +364,8 @@ export function ShopProvider({ initial, children }: { initial: Product[]; childr
       view, setView: (v) => { setV(v); save(K.view, v) },
       cart, cartCount, cartTotal, addToCart, setQty, orders, placeOrder,
       isAdmin, login, logout, changePin, setStock, toggleSold, saveProduct, deleteProduct,
-      sbConfig, sbFromEnv: !!env, connect, disconnect, seedSamples, refresh, panel, open, toast, say,
+      sbConfig, sbFromEnv: !!env, connect, disconnect, seedSamples, refresh,
+      sendRequest, requests, newCount: requests.filter((r) => r.status === 'moi').length, reloadRequests, setRequestStatus, deleteRequest, closeOrder, panel, open, toast, say,
     }}>
       {children}
     </Ctx.Provider>

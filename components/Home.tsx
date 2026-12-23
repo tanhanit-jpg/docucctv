@@ -16,12 +16,12 @@ export function Home() {
     <>
       <section className="overflow-hidden bg-navy text-white">
         <div className="grid grid-cols-[1.55fr_1fr] items-stretch md:grid-cols-2">
-          <div className="py-5 pl-4 pr-3 md:py-14 md:pr-10 md:pl-[max(16px,calc((100vw-72rem)/2+16px))]">
-            <h1 className="text-[23px] font-extrabold leading-[1.15] md:text-[46px] md:leading-[1.08]">Đồ CCTV cũ đã test, giá cho thợ</h1>
-            <p className="mt-2 text-sm leading-relaxed text-[#c6d1e0] md:mt-4 md:text-lg">Chọn máy, đặt giữ qua Zalo, nhận tại Phú Thọ Hòa.</p>
+          <div className="py-4 pl-4 pr-3 md:py-14 md:pr-10 md:pl-[max(16px,calc((100vw-72rem)/2+16px))]">
+            <h1 className="text-[21px] font-extrabold leading-[1.15] md:text-[46px] md:leading-[1.08]">Đồ CCTV cũ đã test, giá cho thợ</h1>
+            <p className="mt-1.5 text-sm leading-snug text-[#c6d1e0] md:mt-4 md:text-lg">Chọn máy, đặt giữ qua Zalo, nhận tại Phú Thọ Hòa.</p>
             <p className="mt-6 hidden items-start gap-2 text-[15px] text-[#c6d1e0] md:flex"><MapPin size={18} className="mt-0.5 shrink-0" />{COMPANY.address}</p>
           </div>
-          <div className="relative min-h-32"><Img src="/images/dau-ghi-nvr-poe.webp" alt="Đầu ghi PoE 8 cổng nối với camera IP" eager className="absolute inset-0 size-full object-cover object-[35%_50%]" /></div>
+          <div className="relative min-h-24"><Img src="/images/dau-ghi-nvr-poe.webp" alt="Đầu ghi PoE 8 cổng nối với camera IP" eager className="absolute inset-0 size-full object-cover object-[35%_50%]" /></div>
         </div>
       </section>
       <Catalog />
